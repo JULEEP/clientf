@@ -14,7 +14,7 @@ import {
 import { FiBriefcase, FiCheck, FiFilter, FiInfo, FiSearch, FiX } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 
-const API_BASE_URL = 'http://localhost:5000/api'
+const API_BASE_URL = 'http://localhost:7000/api'
 
 
 const AssessmentManager = () => {

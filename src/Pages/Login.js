@@ -55,6 +55,9 @@ import {
   Calendar as CalendarIcon
 } from "lucide-react";
 
+// Import the logo image
+import timelyLogo from '../Images/timelylogo.jpeg';
+
 const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,100 +66,7 @@ const LoginPage = () => {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [showProducts, setShowProducts] = useState(false);
-  const [clientData, setClientData] = useState(null);
   const navigate = useNavigate();
-
-  // Check localStorage on component mount
-  useEffect(() => {
-    const storedShowProducts = localStorage.getItem('showProducts');
-    const storedClientData = localStorage.getItem('clientData');
-    
-    if (storedShowProducts === 'true' && storedClientData) {
-      setShowProducts(true);
-      setClientData(JSON.parse(storedClientData));
-    }
-  }, []);
-
-  // Product icons mapping based on product name from database
-  const getProductIcon = (productName) => {
-    const name = productName.toLowerCase();
-    
-    // Attendance System
-    if (name.includes('attendance')) {
-      return { icon: <Clock size={24} />, color: "bg-blue-100 text-blue-600", name: "Attendance System", section: "attendance" };
-    }
-    // Recruitment
-    if (name.includes('recruitment')) {
-      return { icon: <Briefcase size={24} />, color: "bg-indigo-100 text-indigo-600", name: "Recruitment", section: "recruitment" };
-    }
-    // Coworking Space
-    if (name.includes('coworking')) {
-      return { icon: <Building2 size={24} />, color: "bg-purple-100 text-purple-600", name: "Coworking Space", section: "coworking" };
-    }
-    // Training Camp
-    if (name.includes('camp') || name.includes('training')) {
-      return { icon: <UsersIcon size={24} />, color: "bg-red-100 text-red-600", name: "Training Camp", section: "camp" };
-    }
-    // HR
-    if (name.includes('hr') || name.includes('human resource')) {
-      return { icon: <Users size={24} />, color: "bg-pink-100 text-pink-600", name: "HR Management", section: "hr" };
-    }
-    // CRM
-    if (name.includes('crm')) {
-      return { icon: <Users size={24} />, color: "bg-rose-100 text-rose-600", name: "CRM System", section: "crm" };
-    }
-    // Projects
-    if (name.includes('project')) {
-      return { icon: <Briefcase size={24} />, color: "bg-orange-100 text-orange-600", name: "Project Management", section: "projects" };
-    }
-    // Appointments
-    if (name.includes('appointment')) {
-      return { icon: <CalendarDays size={24} />, color: "bg-green-100 text-green-600", name: "Appointments", section: "appointments" };
-    }
-    // Wellness
-    if (name.includes('wellness') || name.includes('health')) {
-      return { icon: <HeartPulse size={24} />, color: "bg-red-100 text-red-600", name: "Wellness", section: "wellness" };
-    }
-    // BMI
-    if (name.includes('bmi')) {
-      return { icon: <Heart size={24} />, color: "bg-red-100 text-red-600", name: "BMI Management", section: "bmi" };
-    }
-    // Support
-    if (name.includes('support')) {
-      return { icon: <MessageCircle size={24} />, color: "bg-indigo-100 text-indigo-600", name: "Support", section: "support" };
-    }
-    // Security
-    if (name.includes('security')) {
-      return { icon: <ShieldCheck size={24} />, color: "bg-teal-100 text-teal-600", name: "Security", section: "security" };
-    }
-    // Accounting
-    if (name.includes('accounting')) {
-      return { icon: <FileText size={24} />, color: "bg-amber-100 text-amber-600", name: "Accounting", section: "accounting" };
-    }
-    // Knowledge
-    if (name.includes('knowledge')) {
-      return { icon: <BookOpen size={24} />, color: "bg-cyan-100 text-cyan-600", name: "Knowledge", section: "knowledge" };
-    }
-    // POS
-    if (name.includes('pos') || name.includes('point of sale')) {
-      return { icon: <DollarSign size={24} />, color: "bg-orange-100 text-orange-600", name: "Point of Sale", section: "pos" };
-    }
-    // Inventory
-    if (name.includes('inventory')) {
-      return { icon: <Package size={24} />, color: "bg-blue-100 text-blue-600", name: "Inventory", section: "inventory" };
-    }
-    // Sales
-    if (name.includes('sales')) {
-      return { icon: <TrendingUp size={24} />, color: "bg-green-100 text-green-600", name: "Sales", section: "sales" };
-    }
-    // Dashboard
-    if (name.includes('dashboard')) {
-      return { icon: <Activity size={24} />, color: "bg-yellow-100 text-yellow-600", name: "Dashboard", section: "dashboard" };
-    }
-    // Default
-    return { icon: <Rocket size={24} />, color: "bg-gray-100 text-gray-600", name: productName, section: productName.toLowerCase() };
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -181,7 +91,6 @@ const LoginPage = () => {
       const clientDataResponse = await clientResponse.json();
 
       if (clientResponse.ok) {
-        // Format the client data properly
         const formattedClient = {
           ...clientDataResponse.client,
           accessibleProducts: clientDataResponse.client.accessibleProducts.map(product => ({
@@ -191,8 +100,6 @@ const LoginPage = () => {
           }))
         };
         
-        // Store client data
-        setClientData(formattedClient);
         localStorage.setItem('clientToken', clientDataResponse.token);
         localStorage.setItem('clientId', formattedClient._id);
         localStorage.setItem('clientCustomId', formattedClient.clientId);
@@ -200,10 +107,15 @@ const LoginPage = () => {
         localStorage.setItem('clientEmail', formattedClient.email);
         localStorage.setItem('clientData', JSON.stringify(formattedClient));
         localStorage.setItem('userRole', 'client');
-        localStorage.setItem('showProducts', 'true');
+        localStorage.setItem('clientProducts', JSON.stringify(formattedClient.accessibleProducts));
         
-        // Show products page instead of directly navigating
-        setShowProducts(true);
+        navigate('/dashboard', { 
+          state: { 
+            client: formattedClient,
+            userType: 'client',
+            allProducts: formattedClient.accessibleProducts
+          } 
+        });
         return;
       }
 
@@ -216,226 +128,23 @@ const LoginPage = () => {
     }
   };
 
-  const handleProductClick = (product) => {
-    // Get the product info
-    const productInfo = getProductIcon(product.displayName || product.name);
-    const sectionToNavigate = productInfo.section;
-    
-    // Navigate to dashboard with product info
-    localStorage.removeItem('showProducts'); // Clear products page flag
-    navigate('/dashboard', { 
-      state: { 
-        client: clientData,
-        selectedProduct: sectionToNavigate,
-        selectedProductName: productInfo.name,
-        userType: 'client'
-      } 
-    });
-  };
-
-  const handleBackToLogin = () => {
-    setShowProducts(false);
-    setClientData(null);
-    localStorage.removeItem('showProducts');
-    localStorage.removeItem('clientData');
-  };
-
-  // If showing products page
-  if (showProducts && clientData) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50">
-        {/* Animated background */}
-        <div className="fixed inset-0 overflow-hidden">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob"></div>
-          <div className="absolute top-40 right-10 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-2000"></div>
-          <div className="absolute bottom-20 left-1/2 w-72 h-72 bg-blue-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-4000"></div>
-        </div>
-
-        <div className="relative max-w-6xl mx-auto px-4 py-12">
-          {/* Welcome Header */}
-          <motion.div 
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="text-center mb-8"
-          >
-            <div className="inline-flex items-center bg-white/80 backdrop-blur-sm px-4 py-2 rounded-full shadow-sm mb-4">
-              <Sparkles className="w-4 h-4 text-yellow-500 mr-2" />
-              <span className="text-sm text-gray-600">Welcome back, {clientData.name}!</span>
-            </div>
-            
-            <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-2">
-              Your <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Purchased Products</span>
-            </h1>
-            <p className="text-gray-600">Select a product to access your dashboard</p>
-          </motion.div>
-
-          {/* Client Info Card */}
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="bg-white/80 backdrop-blur-sm rounded-xl shadow-lg p-6 mb-8 border border-gray-100"
-          >
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Client ID</p>
-                <p className="text-sm font-medium text-gray-800">{clientData.clientId}</p>
-              </div>
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Email</p>
-                <p className="text-sm font-medium text-gray-800 truncate">{clientData.email}</p>
-              </div>
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Company</p>
-                <p className="text-sm font-medium text-gray-800">{clientData.companyName || 'N/A'}</p>
-              </div>
-              <div className="text-center">
-                <p className="text-xs text-gray-500">Location</p>
-                <p className="text-sm font-medium text-gray-800">
-                  {clientData.location ? (typeof clientData.location === 'string' ? 
-                    JSON.parse(clientData.location)?.city || 'N/A' : 
-                    clientData.location.city || 'N/A') : 'N/A'}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Products Grid */}
-          {clientData.accessibleProducts && clientData.accessibleProducts.length > 0 ? (
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
-            >
-              {clientData.accessibleProducts.map((product, index) => {
-                // Get product name from the response
-                const productName = product.name || product.displayName || "Unknown Product";
-                const productInfo = getProductIcon(productName);
-                
-                return (
-                  <motion.div
-                    key={index}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3, delay: index * 0.1 }}
-                    whileHover={{ scale: 1.05, y: -5 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => handleProductClick(product)}
-                    className="bg-white rounded-xl p-4 text-center shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer group relative overflow-hidden"
-                  >
-                    {/* Gradient overlay on hover */}
-                    <div className={`absolute inset-0 bg-gradient-to-br ${productInfo.color.replace('100', '500')} opacity-0 group-hover:opacity-10 transition-opacity duration-300`}></div>
-                    
-                    <div className={`w-14 h-14 mx-auto mb-3 flex items-center justify-center rounded-xl ${productInfo.color} group-hover:scale-110 transition-transform duration-300`}>
-                      {productInfo.icon}
-                    </div>
-                    
-                    <p className="text-sm font-medium text-gray-700 group-hover:text-[#714b67] transition">
-                      {productInfo.name}
-                    </p>
-                    
-                    {product.price > 0 && (
-                      <p className="text-xs text-green-600 mt-1 font-semibold">
-                        ₹{product.price}
-                      </p>
-                    )}
-                    
-                    <p className="text-[10px] text-gray-400 mt-1">
-                      Click to access
-                    </p>
-
-                    {/* Shine effect on hover */}
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="absolute top-0 -inset-full h-full w-1/2 z-5 block transform -skew-x-12 bg-gradient-to-r from-transparent to-white opacity-20 group-hover:animate-shine"></div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </motion.div>
-          ) : (
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5 }}
-              className="text-center py-12"
-            >
-              <div className="bg-white/80 backdrop-blur-sm rounded-xl p-8 max-w-md mx-auto">
-                <Package className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-800 mb-2">No Products Found</h3>
-                <p className="text-sm text-gray-500 mb-4">
-                  You haven't purchased any products yet.
-                </p>
-                <button
-                  onClick={handleBackToLogin}
-                  className="px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg text-sm hover:shadow-lg transition-all"
-                >
-                  Back to Login
-                </button>
-              </div>
-            </motion.div>
-          )}
-
-          {/* Bottom actions */}
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.6 }}
-            className="text-center mt-8"
-          >
-            <button
-              onClick={handleBackToLogin}
-              className="text-sm text-gray-500 hover:text-gray-700 transition flex items-center justify-center mx-auto"
-            >
-              <ArrowRight className="w-4 h-4 mr-1 rotate-180" />
-              Back to Login
-            </button>
-          </motion.div>
-        </div>
-      </div>
-    );
-  }
-
-  // Login Page - Client Only
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-6 bg-gradient-to-br from-blue-100 via-purple-100 to-pink-100 relative overflow-hidden">
       {/* Animated Background Elements */}
       <div className="absolute inset-0 overflow-hidden">
         <motion.div 
-          animate={{ 
-            x: [0, 100, 0],
-            y: [0, 50, 0],
-          }}
-          transition={{ 
-            duration: 20,
-            repeat: Infinity,
-            ease: "linear"
-          }}
+          animate={{ x: [0, 100, 0], y: [0, 50, 0] }}
+          transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
           className="absolute top-20 left-10 w-64 h-64 bg-blue-300 rounded-full mix-blend-multiply filter blur-xl opacity-20"
         ></motion.div>
         <motion.div 
-          animate={{ 
-            x: [0, -100, 0],
-            y: [0, 80, 0],
-          }}
-          transition={{ 
-            duration: 25,
-            repeat: Infinity,
-            ease: "linear"
-          }}
+          animate={{ x: [0, -100, 0], y: [0, 80, 0] }}
+          transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
           className="absolute top-40 right-10 w-64 h-64 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-20"
         ></motion.div>
         <motion.div 
-          animate={{ 
-            x: [0, 50, 0],
-            y: [0, -50, 0],
-          }}
-          transition={{ 
-            duration: 18,
-            repeat: Infinity,
-            ease: "linear"
-          }}
+          animate={{ x: [0, 50, 0], y: [0, -50, 0] }}
+          transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
           className="absolute bottom-20 left-1/2 w-64 h-64 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-20"
         ></motion.div>
       </div>
@@ -626,64 +335,16 @@ const LoginPage = () => {
           </form>
         </div>
 
-        {/* Right Side - Info Panel */}
-        <motion.div 
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          className="bg-gradient-to-br from-blue-600 to-purple-600 flex flex-col items-center justify-center p-6 md:p-8 text-white"
-        >
-          <motion.img
-            initial={{ scale: 0.9 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
-            src="https://t3.ftcdn.net/jpg/04/72/65/82/360_F_472658260_9eT6d4HzAt7lDZ8d5SAb5opOZikRH7AC.jpg"
-            alt="Client Portal Illustration"
-            className="max-w-full h-40 object-contain rounded-lg shadow-xl mb-4"
+        {/* Right Side - Full Image Cover */}
+        <div className="relative hidden md:block overflow-hidden">
+          <img
+            src={timelyLogo}
+            alt="Timely Logo"
+            className="absolute inset-0 w-full h-full object-cover"
           />
-          
-          <motion.div 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.5 }}
-            className="text-center"
-          >
-            <h3 className="text-lg font-semibold mb-3">Client Portal Guide</h3>
-            <div className="space-y-2">
-              <motion.div 
-                whileHover={{ scale: 1.02, x: 5 }}
-                className="flex items-center space-x-2 bg-white/20 rounded-lg p-2 backdrop-blur-sm"
-              >
-                <Mail size={14} />
-                <p className="text-xs">Login with your registered email</p>
-              </motion.div>
-              
-              <motion.div 
-                whileHover={{ scale: 1.02, x: 5 }}
-                className="flex items-center space-x-2 bg-white/20 rounded-lg p-2 backdrop-blur-sm"
-              >
-                <Key size={14} />
-                <p className="text-xs">Or use your unique Client ID</p>
-              </motion.div>
-              
-              <motion.div 
-                whileHover={{ scale: 1.02, x: 5 }}
-                className="flex items-center space-x-2 bg-white/20 rounded-lg p-2 backdrop-blur-sm"
-              >
-                <Package size={14} />
-                <p className="text-xs">Access all your purchased products</p>
-              </motion.div>
-
-              <motion.div 
-                whileHover={{ scale: 1.02, x: 5 }}
-                className="flex items-center space-x-2 bg-white/20 rounded-lg p-2 backdrop-blur-sm"
-              >
-                <Shield size={14} />
-                <p className="text-xs">Secure & encrypted access</p>
-              </motion.div>
-            </div>
-          </motion.div>
-        </motion.div>
+          {/* Overlay gradient for better text visibility (optional - can be removed) */}
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-600/50 to-purple-600/50"></div>
+        </div>
       </motion.div>
 
       <style>{`

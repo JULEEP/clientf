@@ -10,27 +10,42 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
   const [activeItem, setActiveItem] = useState("/dashboard");
   const [hoveredItem, setHoveredItem] = useState(null);
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
-  const [selectedProduct, setSelectedProduct] = useState(null);
   const [userRole, setUserRole] = useState(null);
+  const [clientProducts, setClientProducts] = useState([]);
+  const [clientData, setClientData] = useState(null);
 
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Get user role and selected product
+  // Get user role and client products
   useEffect(() => {
     const role = localStorage.getItem('userRole');
     setUserRole(role);
     
     if (role === 'client') {
-      if (location.state?.selectedProduct) {
-        setSelectedProduct(location.state.selectedProduct);
-        localStorage.setItem('selectedProduct', location.state.selectedProduct);
-      } else {
-        const savedProduct = localStorage.getItem('selectedProduct');
-        setSelectedProduct(savedProduct);
+      // Get all client products from localStorage
+      const products = localStorage.getItem('clientProducts');
+      if (products) {
+        try {
+          const parsedProducts = JSON.parse(products);
+          setClientProducts(parsedProducts);
+        } catch(e) {
+          console.error('Error parsing client products:', e);
+        }
+      }
+      
+      // Get client data from localStorage
+      const storedClientData = localStorage.getItem('clientData');
+      if (storedClientData) {
+        try {
+          const parsedClient = JSON.parse(storedClientData);
+          setClientData(parsedClient);
+        } catch(e) {
+          console.error('Error parsing client data:', e);
+        }
       }
     }
-  }, [location]);
+  }, []);
 
   // Detect active page
   useEffect(() => {
@@ -41,10 +56,7 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
 
   const getPageNameFromPath = (path) => {
     const pathMap = {
-      // Common
       "/dashboard": "Dashboard",
-      
-      // Attendance Section
       "/attendance-dashboard": "Dashboard",
       "/employeelist": "Employees",
       "/attedancesummary": "Attendance Summary",
@@ -63,8 +75,6 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
       "/locationlist": "Locations",
       "/useractivity": "User Activity",
       "/useraccess": "User Access",
-      
-      // Coworking Section
       "/coworking-dashboard": "Coworking Dashboard",
       "/add-cabin": "Add Cabin",
       "/all-cabins": "All Cabins",
@@ -74,8 +84,6 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
       "/coworking-payments": "Payments",
       "/coworking-reports": "Reports",
       "/coworking-settings": "Settings",
-      
-      // BMI/Health Section
       "/bmi-dashboard": "BMI Dashboard",
       "/health-camps": "Health Camps",
       "/camp-registrations": "Camp Registrations",
@@ -84,8 +92,6 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
       "/health-reports": "Health Reports",
       "/wellness-programs": "Wellness Programs",
       "/health-tips": "Health Tips",
-      
-      // Recruitment Section
       "/recruitment-dashboard": "Recruitment Dashboard",
       "/job-post": "Jobs",
       "/post-new-job": "Post New Job",
@@ -98,20 +104,18 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
       "/employee-journey": "Employee Journey",
       "/employee-resignation": "Resignations",
       "/all-medical-certificates": "Medical Certificates",
-      
-      // Other sections
       "/addemployee": "Add Employee",
       "/editemployee": "Edit Employee",
       "/departmentdashboard": "Departments",
       "/roledashboard": "Roles",
       "/addlocation": "Add Location",
       "/empmanagement": "Employee Management",
-      "/leaves-report": "Leaves Report"
+      "/leaves-report": "Leaves Report",
+      "/client-profile": "My Profile"
     };
     return pathMap[path] || "Dashboard";
   };
 
-  // Tooltip position
   const handleMouseMove = (e, itemName) => {
     setTooltipPosition({
       x: e.clientX + 15,
@@ -123,12 +127,7 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
   const toggleDropdown = (e, name) => {
     e.stopPropagation();
     e.preventDefault();
-    
-    if (openDropdown !== name) {
-      setOpenDropdown(name);
-    } else {
-      setOpenDropdown(null);
-    }
+    setOpenDropdown(openDropdown !== name ? name : null);
   };
 
   const toggleSubDropdown = (e, parentName, subName) => {
@@ -152,7 +151,7 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
       );
     } catch (error) {}
     localStorage.clear();
-    navigate("/admin-login");
+    navigate("/login");
   };
 
   const isActive = (path) => activeItem === path;
@@ -165,378 +164,187 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
       return isActive(item.path);
     });
 
-  // Dynamic elements based on selected product
-  const getElements = () => {
-    // If client with selected product, show product-specific sidebar
-    if (userRole === 'client' && selectedProduct) {
-      switch(selectedProduct) {
-        case 'attendance':
-          return [
-            {
-              icon: <i className="ri-dashboard-fill"></i>,
-              name: "Dashboard",
-              path: "/attendance-dashboard",
-            },
-            {
-              icon: <i className="ri-user-fill"></i>,
-              name: "Employees",
-              path: "/employeelist",
-            },
-            {
-              icon: <i className="ri-calendar-check-fill"></i>,
-              name: "Attendance",
-              dropdown: [
-                { name: "Attendance Summary", path: "/attedancesummary" },
-                { name: "Attendance Records", path: "/attendancelist" },
-                { name: "Today Attendance", path: "/today-attendance" },
-                { name: "Absent Today", path: "/absent-today" },
-                { name: "Regularization", path: "/regularization" },
-                { name: "AllMedicalCertificateForAdmin", path: "/all-medical-certificatesforadmin" },
+  const getProductSection = (productName) => {
+    const name = productName.toLowerCase();
+    if (name.includes('attendance')) return 'attendance';
+    if (name.includes('recruitment')) return 'recruitment';
+    if (name.includes('coworking')) return 'coworking';
+    if (name.includes('bmi') || name.includes('health') || name.includes('wellness')) return 'bmi';
+    if (name.includes('hr') || name.includes('human resource')) return 'hr';
+    if (name.includes('crm')) return 'crm';
+    if (name.includes('accounting')) return 'accounting';
+    return null;
+  };
 
-              ],
-            },
-            {
-              icon: <i className="ri-calendar-close-fill"></i>,
-              name: "Leaves",
-              path: "/leavelist",
-            },
-             {
-              icon: <i className="ri-calendar-close-fill"></i>,
-              name: "Holidays",
-              path: "/holidays-calendar",
-            },
-            {
-              icon: <i className="ri-shield-keyhole-fill"></i>,
-              name: "Permissions",
-              path: "/permissions",
-            },
-            {
-              icon: <i className="ri-money-dollar-box-fill"></i>,
-              name: "Payroll",
-              path: "/payroll",
-            },
-            {
-              icon: <i className="ri-money-dollar-box-fill"></i>,
-              name: "Expensives",
-              path: "/all-expensives"
-            },
-            {
-              icon: <i className="ri-time-fill"></i>,
-              name: "Shifts",
-              path: "/shift",
-            },
-            {
-              icon: <i className="ri-map-pin-2-fill"></i>,
-              name: "Locations",
-              path: "/locationlist",
-            },
-            {
-              icon: <i className="ri-history-fill"></i>,
-              name: "User Activity",
-              path: "/useractivity",
-            },
-            {
-              icon: <i className="ri-shield-user-fill"></i>,
-              name: "User Access",
-              path: "/useraccess",
-            },
-            {
-              icon: <i className="ri-logout-box-r-line"></i>,
-              name: "Logout",
-              action: handleLogout,
-            },
-          ];
-          
-        case 'coworking':
-          return [
-            {
-              icon: <i className="ri-dashboard-fill"></i>,
-              name: "Dashboard",
-              path: "/coworking-dashboard",
-            },
-            {
-              icon: <i className="ri-building-4-fill"></i>,
-              name: "Cabins",
-              dropdown: [
-                { name: "All Cabins", path: "/mycabins" },
-              ],
-            },
-            {
-              icon: <i className="ri-calendar-book-fill"></i>,
-              name: "Bookings",
-              dropdown: [
-                { name: "All Bookings", path: "/all-bookings" },
-              ],
-            },
-            {
-              icon: <i className="ri-logout-box-r-line"></i>,
-              name: "Logout",
-              action: handleLogout,
-            },
-          ];
-          
-        case 'bmi':
-          return [
-            {
-              icon: <i className="ri-dashboard-fill"></i>,
-              name: "Dashboard",
-              path: "/bmi-dashboard",
-            },
-            {
-              icon: <i className="ri-questionnaire-fill"></i>,
-              name: "Requests",
-              path: "/requests",
-            },
-            {
-              icon: <i className="ri-calendar-check-fill"></i>,
-              name: "Camp Update",
-              path: "/camp",
-            },
-            {
-              icon: <i className="ri-user-add-fill"></i>,
-              name: "Add Patient",
-              path: "/add-patient",
-            },
-            {
-              icon: <i className="ri-hand-heart-fill"></i>,
-              name: "Partner Panel",
-              path: "/doctor",
-            },
-            {
-              icon: <i className="ri-team-fill"></i>,
-              name: "Our Volunteers",
-              path: "/our-volunteers",
-            },
-            {
-              icon: <i className="ri-user-star-fill"></i>,
-              name: "Join Us",
-              path: "/join-us",
-            },
-            {
-              icon: <i className="ri-logout-box-r-line"></i>,
-              name: "Logout",
-              action: handleLogout,
-            },
-          ];
-          
-        case 'recruitment':
-          return [
-            {
-              icon: <i className="ri-dashboard-fill"></i>,
-              name: "Dashboard",
-              path: "/recruitment-dashboard",
-            },
-            {
-              icon: <i className="ri-briefcase-fill"></i>,
-              name: "Jobs",
-              dropdown: [
-                { name: "All Jobs", path: "/job-post" },
-                { name: "Post New Job", path: "/post-new-job" },
-                { name: "Job Positions Status", path: "/job-positions-status" },
-              ],
-            },
-            {
-              icon: <i className="ri-user-add-fill"></i>,
-              name: "Applicants",
-              path: "/job-applicants",
-            },
-            {
-              icon: <i className="ri-bar-chart-fill"></i>,
-              name: "Scores",
-              path: "/score",
-            },
-            {
-              icon: <i className="ri-quill-pen-fill"></i>,
-              name: "Assessments",
-              dropdown: [
-                { name: "All Assessments", path: "/assessment-manager" },
-                { name: "New Assessment", path: "/new-assessment" },
-              ],
-            },
-            {
-              icon: <i className="ri-file-text-fill"></i>,
-              name: "Documents",
-              dropdown: [
-                { name: "Personal Documents", path: "/personal-documents" },
-                { name: "Medical Certificates", path: "/all-medical-certificates" },
-              ],
-            },
-            {
-              icon: <i className="ri-road-map-fill"></i>,
-              name: "Employee Journey",
-              path: "/employee-journey",
-            },
-            {
-              icon: <i className="ri-user-minus-fill"></i>,
-              name: "Resignations",
-              path: "/employee-resignation",
-            },
-            {
-              icon: <i className="ri-logout-box-r-line"></i>,
-              name: "Logout",
-              action: handleLogout,
-            },
-          ];
-          
-        default:
-          return [];
-      }
-    }
+  const getClientMenuItems = () => {
+    const menuItems = [];
     
-    // Default full sidebar for admin/employee
-    return [
-      {
-        icon: <i className="ri-dashboard-fill"></i>,
-        name: "Dashboard",
-        path: "/dashboard",
-      },
-      {
-        icon: <i className="ri-user-fill"></i>,
-        name: "Employees",
-        path: "/employeelist",
-      },
-      {
-        icon: <i className="ri-calendar-check-fill"></i>,
-        name: "Attendance",
-        dropdown: [
-          { name: "Attendance Summary", path: "/attedancesummary" },
-          { name: "Attendance Records", path: "/attendancelist" },
-          { name: "Today Attendance", path: "/today-attendance" },
-          { name: "Absent Today", path: "/absent-today" },
-          { name: "Regularization", path: "/regularization" },
-          { name: "AllMedicalCertificateForAdmin", path: "/all-medical-certificatesforadmin" },
+    menuItems.push({
+      icon: <i className="ri-dashboard-fill"></i>,
+      name: "Dashboard",
+      path: "/dashboard",
+    });
 
-        ],
-      },
-      {
-        icon: <i className="ri-calendar-close-fill"></i>,
-        name: "Leaves",
-        path: "/leavelist",
-      },
-        {
-        icon: <i className="ri-calendar-close-fill"></i>,
-        name: "Holidays",
-        path: "/holidays-calendar",
-      },
-      {
-        icon: <i className="ri-shield-keyhole-fill"></i>,
-        name: "Permissions",
-        path: "/permissions",
-      },
-      {
-        icon: <i className="ri-money-dollar-box-fill"></i>,
-        name: "Payroll",
-        path: "/payroll",
-      },
-      {
-        icon: <i className="ri-money-dollar-box-fill"></i>,
-        name: "Expensives",
-        path: "/all-expensives"
-      },
-      {
-        icon: <i className="ri-time-fill"></i>,
-        name: "Shifts",
-        path: "/shift",
-      },
-      {
-        icon: <i className="ri-map-pin-2-fill"></i>,
-        name: "Locations",
-        path: "/locationlist",
-      },
-      {
-        icon: <i className="ri-history-fill"></i>,
-        name: "User Activity",
-        path: "/useractivity",
-      },
-      {
-        icon: <i className="ri-shield-user-fill"></i>,
-        name: "User Access",
-        path: "/useraccess",
-      },
-      {
-        icon: <i className="ri-briefcase-fill"></i>,
-        name: "Recruitment",
-        dropdown: [
-          { name: "Dashboard", path: "/recruitment-dashboard" },
-          { name: "Jobs", path: "/job-post" },
-          { name: "Post New Job", path: "/post-new-job" },
-          { name: "Job Positions Status", path: "/job-positions-status" },
-          { name: "Job Applicants", path: "/job-applicants" },
-          { name: "Score Board", path: "/score" },
-          { name: "Assessments", path: "/assessment-manager" },
-          { name: "New Assessment", path: "/new-assessment" },
-          { name: "Documents", path: "/personal-documents" },
-          { name: "Medical Certificates", path: "/all-medical-certificates" },
-          { name: "Employee Journey", path: "/employee-journey" },
-          { name: "Resignations", path: "/employee-resignation" },
-        ],
-      },
-      {
-        icon: <i className="ri-logout-box-r-line"></i>,
-        name: "Logout",
-        action: handleLogout,
-      },
+    if (clientProducts.length > 0) {
+      clientProducts.forEach(product => {
+        const productName = product.name || product.displayName || "";
+        const section = getProductSection(productName);
+        
+        if (section === 'attendance') {
+          menuItems.push({
+            icon: <i className="ri-calendar-check-fill"></i>,
+            name: "Attendance",
+            dropdown: [
+              { name: "Dashboard", path: "/attendance-dashboard" },
+              { name: "Employees", path: "/employeelist" },
+              { name: "Attendance Summary", path: "/attedancesummary" },
+              { name: "Attendance Records", path: "/attendancelist" },
+              { name: "Today Attendance", path: "/today-attendance" },
+              { name: "Absent Today", path: "/absent-today" },
+              { name: "Regularization", path: "/regularization" },
+              { name: "Leaves", path: "/leavelist" },
+              { name: "Holidays", path: "/holidays-calendar" },
+              { name: "Payroll", path: "/payroll" },
+              { name: "Permissions", path: "/permissions" },
+              { name: "Expenses", path: "/all-expensives" },
+              { name: "Shifts", path: "/shift" },
+              { name: "Locations", path: "/locationlist" },
+              { name: "User Activity", path: "/useractivity" },
+              { name: "User Access", path: "/useraccess" },
+            ],
+          });
+        }
+        
+        if (section === 'coworking') {
+          menuItems.push({
+            icon: <i className="ri-building-4-fill"></i>,
+            name: "Coworking",
+            dropdown: [
+              { name: "Dashboard", path: "/coworking-dashboard" },
+              { name: "All Cabins", path: "/mycabins" },
+              { name: "All Bookings", path: "/all-bookings" },
+            ],
+          });
+        }
+        
+        if (section === 'bmi') {
+          menuItems.push({
+            icon: <i className="ri-hand-heart-fill"></i>,
+            name: "Health & Wellness",
+            dropdown: [
+              { name: "Dashboard", path: "/bmi-dashboard" },
+              { name: "Health Camps", path: "/health-camps" },
+              { name: "BMI Records", path: "/bmi-records" },
+              { name: "Wellness Programs", path: "/wellness-programs" },
+              { name: "Health Tips", path: "/health-tips" },
+            ],
+          });
+        }
+        
+        if (section === 'recruitment') {
+          menuItems.push({
+            icon: <i className="ri-briefcase-fill"></i>,
+            name: "Recruitment",
+            dropdown: [
+              { name: "Dashboard", path: "/recruitment-dashboard" },
+              { name: "Jobs", path: "/job-post" },
+              { name: "Post New Job", path: "/post-new-job" },
+              { name: "Job Positions Status", path: "/job-positions-status" },
+              { name: "Job Applicants", path: "/job-applicants" },
+              { name: "Score Board", path: "/score" },
+              { name: "Assessments", path: "/assessment-manager" },
+              { name: "New Assessment", path: "/new-assessment" },
+              { name: "Post Short Job", path: "/short-jobs" },
+              { name: "Short Jobs", path: "/posted-short-jobs" },
+              { name: "Personal Documents", path: "/personal-documents" },
+              { name: "Medical Certificates", path: "/all-medical-certificates" },
+              { name: "Employee Journey", path: "/employee-journey" },
+              { name: "Resignations", path: "/employee-resignation" },
+            ],
+          });
+        }
+      });
+    }
+
+    // PROFILE SECTION - Added BEFORE Logout (ABOVE Logout)
+    menuItems.push({
+      icon: <i className="ri-user-settings-fill"></i>,
+      name: "My Profile",
+      path: "/client-profile",  // Direct navigation to profile page
+    });
+
+    // Add Logout at the end
+    menuItems.push({
+      icon: <i className="ri-logout-box-r-line"></i>,
+      name: "Logout",
+      action: handleLogout,
+    });
+
+    return menuItems;
+  };
+
+  const getAdminMenuItems = () => {
+    return [
+      { icon: <i className="ri-dashboard-fill"></i>, name: "Dashboard", path: "/dashboard" },
+      { icon: <i className="ri-user-fill"></i>, name: "Employees", path: "/employeelist" },
+      { icon: <i className="ri-calendar-check-fill"></i>, name: "Attendance", dropdown: [
+        { name: "Attendance Summary", path: "/attedancesummary" },
+        { name: "Attendance Records", path: "/attendancelist" },
+        { name: "Today Attendance", path: "/today-attendance" },
+        { name: "Absent Today", path: "/absent-today" },
+        { name: "Regularization", path: "/regularization" },
+        { name: "AllMedicalCertificateForAdmin", path: "/all-medical-certificatesforadmin" },
+      ]},
+      { icon: <i className="ri-calendar-close-fill"></i>, name: "Leaves", path: "/leavelist" },
+      { icon: <i className="ri-calendar-close-fill"></i>, name: "Holidays", path: "/holidays-calendar" },
+      { icon: <i className="ri-shield-keyhole-fill"></i>, name: "Permissions", path: "/permissions" },
+      { icon: <i className="ri-money-dollar-box-fill"></i>, name: "Payroll", path: "/payroll" },
+      { icon: <i className="ri-money-dollar-box-fill"></i>, name: "Expensives", path: "/all-expensives" },
+      { icon: <i className="ri-time-fill"></i>, name: "Shifts", path: "/shift" },
+      { icon: <i className="ri-map-pin-2-fill"></i>, name: "Locations", path: "/locationlist" },
+      { icon: <i className="ri-history-fill"></i>, name: "User Activity", path: "/useractivity" },
+      { icon: <i className="ri-shield-user-fill"></i>, name: "User Access", path: "/useraccess" },
+      { icon: <i className="ri-briefcase-fill"></i>, name: "Recruitment", dropdown: [
+        { name: "Dashboard", path: "/recruitment-dashboard" },
+        { name: "Jobs", path: "/job-post" },
+        { name: "Post New Job", path: "/post-new-job" },
+        { name: "Job Positions Status", path: "/job-positions-status" },
+        { name: "Job Applicants", path: "/job-applicants" },
+        { name: "Score Board", path: "/score" },
+        { name: "Assessments", path: "/assessment-manager" },
+        { name: "New Assessment", path: "/new-assessment" },
+        { name: "Documents", path: "/personal-documents" },
+        { name: "Medical Certificates", path: "/all-medical-certificates" },
+        { name: "Employee Journey", path: "/employee-journey" },
+        { name: "Resignations", path: "/employee-resignation" },
+      ]},
+      { icon: <i className="ri-logout-box-r-line"></i>, name: "Logout", action: handleLogout },
     ];
   };
 
-  const elements = getElements();
+  const elements = userRole === 'client' ? getClientMenuItems() : getAdminMenuItems();
 
-  // Handle item click - REMOVED onLinkClick call that was causing collapse
   const handleItemClick = (path, action) => {
-    if (path) {
-      navigate(path);
-    }
-    
-    if (action) {
-      action();
-    }
-    
+    if (path) navigate(path);
+    if (action) action();
     setOpenDropdown(null);
     setOpenSubDropdown({});
     setHoveredItem(null);
-    // REMOVED: if (onLinkClick) onLinkClick();
   };
 
-  // Handle dropdown item click - REMOVED onLinkClick call that was causing collapse
   const handleDropdownItemClick = (path) => {
     navigate(path);
     setOpenDropdown(null);
     setOpenSubDropdown({});
     setHoveredItem(null);
-    // REMOVED: if (onLinkClick) onLinkClick();
   };
 
-  // Get header title based on selected product
   const getHeaderTitle = () => {
-    if (isCollapsed && !isMobile) {
-      switch(selectedProduct) {
-        case 'attendance': return 'AM';
-        case 'coworking': return 'CW';
-        case 'bmi': return 'BM';
-        case 'recruitment': return 'RM';
-        default: return 'TM';
-      }
-    }
-    
-    switch(selectedProduct) {
-      case 'attendance': return 'Attendance Management';
-      case 'coworking': return 'Coworking Space';
-      case 'bmi': return 'BMI & Health';
-      case 'recruitment': return 'Recruitment Management';
-      default: return 'Team Management';
-    }
+    if (isCollapsed && !isMobile) return 'TM';
+    return 'Team Management';
   };
 
-  // Get footer text
-  const getFooterText = () => {
-    switch(selectedProduct) {
-      case 'attendance': return 'Attendance v2.0';
-      case 'coworking': return 'Coworking v1.0';
-      case 'bmi': return 'Health v1.0';
-      case 'recruitment': return 'Recruitment v1.0';
-      default: return 'System v2.0';
-    }
-  };
+  const getFooterText = () => 'System v2.0';
 
   return (
     <>
@@ -554,10 +362,7 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
       {isCollapsed && hoveredItem && !isMobile && (
         <div
           className="fixed z-[100] bg-[#1E40AF] text-white text-sm px-3 py-2 rounded-md shadow-lg pointer-events-none border border-blue-700"
-          style={{
-            left: `${tooltipPosition.x}px`,
-            top: `${tooltipPosition.y}px`,
-          }}
+          style={{ left: `${tooltipPosition.x}px`, top: `${tooltipPosition.y}px` }}
         >
           {hoveredItem}
         </div>
@@ -565,15 +370,7 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
 
       <div
         className={`fixed top-0 left-0 h-full bg-[#1E40AF] text-white z-50 transition-all duration-300 border-r border-blue-800/50
-        ${
-          isMobile
-            ? isCollapsed
-              ? "-translate-x-full w-52"
-              : "translate-x-0 w-52"
-            : isCollapsed
-            ? "w-16"
-            : "w-52"
-        }`}
+        ${isMobile ? (isCollapsed ? "-translate-x-full w-52" : "translate-x-0 w-52") : (isCollapsed ? "w-16" : "w-52")}`}
       >
         {/* Header */}
         <div className="flex items-center justify-center px-3 font-bold tracking-tight border-b h-14 bg-blue-900/40 border-blue-700/50">
@@ -589,10 +386,12 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
                 <span className="text-xs font-medium truncate text-blue-100/80">
                   {currentPage}
                 </span>
-                {userRole === 'client' && selectedProduct && (
+                {userRole === 'client' && clientProducts.length > 0 && (
                   <>
                     <span className="text-blue-300">·</span>
-                    <span className="text-[10px] text-emerald-300 capitalize">{selectedProduct}</span>
+                    <span className="text-[10px] text-emerald-300">
+                      {clientProducts.length} Products
+                    </span>
                   </>
                 )}
               </div>
@@ -621,7 +420,6 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
                         setOpenDropdown(null);
                         setOpenSubDropdown({});
                         setHoveredItem(null);
-                        // REMOVED: if (onLinkClick) onLinkClick();
                       }
                     }}
                     onMouseEnter={(e) => isCollapsed && !isMobile && handleMouseMove(e, item.name)}
@@ -638,18 +436,11 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
                       }`}>
                         {item.icon}
                       </span>
-                      {!isCollapsed && (
-                        <span className="text-[14px] font-medium leading-none">
-                          {item.name}
-                        </span>
-                      )}
+                      {!isCollapsed && <span className="text-[14px] font-medium leading-none">{item.name}</span>}
                     </div>
-
                     {!isCollapsed && (
                       <div className="flex items-center gap-1">
-                        {isDropdownActive(item.dropdown) && (
-                          <div className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></div>
-                        )}
+                        {isDropdownActive(item.dropdown) && <div className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></div>}
                         <FaChevronDown
                           onClick={(e) => toggleDropdown(e, item.name)}
                           className={`text-xs transition-transform duration-300 p-0 hover:bg-blue-600/50 rounded cursor-pointer ${
@@ -659,24 +450,16 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
                               ? "text-emerald-300"
                               : "text-blue-300 hover:text-white"
                           } ${openDropdown === item.name ? "rotate-180" : ""}`}
-                          style={{
-                            width: '20px',
-                            height: '20px',
-                            minWidth: '20px',
-                            minHeight: '20px'
-                          }}
+                          style={{ width: '20px', height: '20px', minWidth: '20px', minHeight: '20px' }}
                         />
                       </div>
                     )}
                   </div>
-
-                  {/* DROPDOWN ITEMS */}
                   {openDropdown === item.name && !isCollapsed && (
                     <ul className="mt-0.5 space-y-0.5">
                       {item.dropdown.map((sub, i) => (
                         <li key={i}>
                           {sub.submenu ? (
-                            // Handle submenu
                             <div>
                               <div
                                 onClick={(e) => toggleSubDropdown(e, item.name, sub.name)}
@@ -687,11 +470,9 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
                                 }`}
                               >
                                 <span>{sub.name}</span>
-                                <FaChevronDown
-                                  className={`text-[10px] transition-transform duration-200 ${
-                                    openSubDropdown[item.name]?.[sub.name] ? "rotate-180" : ""
-                                  }`}
-                                />
+                                <FaChevronDown className={`text-[10px] transition-transform duration-200 ${
+                                  openSubDropdown[item.name]?.[sub.name] ? "rotate-180" : ""
+                                }`} />
                               </div>
                               {openSubDropdown[item.name]?.[sub.name] && (
                                 <ul className="ml-4 space-y-0.5">
@@ -707,9 +488,7 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
                                         }`}
                                       >
                                         <div className="flex items-center gap-2">
-                                          {isActive(subItem.path) && (
-                                            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
-                                          )}
+                                          {isActive(subItem.path) && <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>}
                                           {subItem.name}
                                         </div>
                                       </Link>
@@ -729,9 +508,7 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
                               }`}
                             >
                               <div className="flex items-center gap-2">
-                                {isActive(sub.path) && (
-                                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
-                                )}
+                                {isActive(sub.path) && <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>}
                                 {sub.name}
                               </div>
                             </Link>
@@ -762,12 +539,8 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
                   </span>
                   {!isCollapsed && (
                     <div className="flex items-center flex-1 min-w-0 gap-2">
-                      <span className="text-[14px] font-medium leading-none truncate">
-                        {item.name}
-                      </span>
-                      {isActive(item.path) && (
-                        <div className="w-2 h-2 ml-auto rounded-full bg-emerald-300 animate-pulse"></div>
-                      )}
+                      <span className="text-[14px] font-medium leading-none truncate">{item.name}</span>
+                      {isActive(item.path) && <div className="w-2 h-2 ml-auto rounded-full bg-emerald-300 animate-pulse"></div>}
                     </div>
                   )}
                 </div>
@@ -799,22 +572,10 @@ const Sidebar = ({ isMobile, onLinkClick, isCollapsed, setIsCollapsed }) => {
       </div>
 
       <style jsx>{`
-        .no-scrollbar::-webkit-scrollbar {
-          display: none;
-        }
-        .no-scrollbar {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-        
-        /* Global fix for all links in sidebar */
-        :global(.no-underline) {
-          text-decoration: none !important;
-        }
-        
-        :global(a) {
-          text-decoration: none !important;
-        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        :global(.no-underline) { text-decoration: none !important; }
+        :global(a) { text-decoration: none !important; }
       `}</style>
     </>
   );

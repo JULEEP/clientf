@@ -69,9 +69,11 @@ function JobPost() {
 
   // Fetch Jobs, Quizzes and Roles
   useEffect(() => {
-    fetchJobs();
+    if (clientId) {
+      fetchJobs();
+      fetchRoles();
+    }
     fetchQuizzes();
-    fetchRoles();
 
     const handleClickOutside = (event) => {
       if (roleDropdownRef.current && !roleDropdownRef.current.contains(event.target)) {
@@ -80,17 +82,28 @@ function JobPost() {
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  }, [clientId]);
 
   const fetchJobs = async () => {
+    if (!clientId) {
+      console.error("No clientId found");
+      return;
+    }
+    
     setFetchingJobs(true);
     try {
-      const res = await axios.post(`${API_BASE}/jobs/all`, { clientId });
+      // GET request with clientId as path parameter
+      const res = await axios.get(`${API_BASE}/jobs/all/${clientId}`);
       if (res.data.success) {
-        setJobs(res.data.jobPosts);
+        setJobs(res.data.jobPosts || []);
+      } else {
+        console.error("Failed to fetch jobs:", res.data.message);
+        setJobs([]);
       }
     } catch (err) {
       console.error("Failed to fetch jobs:", err);
+      setMessage({ type: "error", text: "Failed to fetch jobs. Please try again." });
+      setJobs([]);
     } finally {
       setFetchingJobs(false);
     }
@@ -111,8 +124,10 @@ function JobPost() {
   };
 
   const fetchRoles = async () => {
+    if (!clientId) return;
+    
     try {
-      const res = await axios.post(`${API_BASE}/jobs/all`, { clientId });
+      const res = await axios.get(`${API_BASE}/jobs/all/${clientId}`);
       if (res.data.success) {
         // Extract unique roles from jobs
         const jobData = res.data.jobPosts || [];
@@ -136,7 +151,7 @@ function JobPost() {
       experience: "",
       location: "",
       department: "",
-      vacancies: "",
+      vacancies: 1,
       assessmentIds: [],
     });
     setIsModalOpen(true);
@@ -166,6 +181,8 @@ function JobPost() {
 
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this job post?")) return;
+    if (!clientId) return;
+    
     try {
       const res = await axios.delete(`${API_BASE}/jobs/${id}`, {
         data: { clientId }
@@ -173,10 +190,12 @@ function JobPost() {
       if (res.data.success) {
         setMessage({ type: "success", text: "Job post deleted successfully!" });
         fetchJobs();
+        setTimeout(() => setMessage({ type: "", text: "" }), 3000);
       }
     } catch (err) {
       console.error("Failed to delete job:", err);
       setMessage({ type: "error", text: "Failed to delete job." });
+      setTimeout(() => setMessage({ type: "", text: "" }), 3000);
     }
   };
 
@@ -204,6 +223,12 @@ function JobPost() {
 
   const handleSubmit = async (e, forcedStatus = null) => {
     e.preventDefault();
+    
+    if (!clientId) {
+      setMessage({ type: "error", text: "Client not authenticated. Please login again." });
+      return;
+    }
+    
     setLoading(true);
     setMessage({ type: "", text: "" });
 
@@ -273,8 +298,8 @@ Direct Apply Link: ${fullLink}`;
   };
 
   const filteredJobs = jobs.filter(job => {
-    const matchesSearch = job.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.skills.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = job.role?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      job.skills?.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesRole = roleFilter ? job.role === roleFilter : true;
     const matchesDate = dateFilter
       ? new Date(job.createdAt || job.appliedAt).toISOString().slice(0, 10) === dateFilter
@@ -355,6 +380,18 @@ Direct Apply Link: ${fullLink}`;
     setRoleSearchQuery("");
     setDateFilter("");
   };
+
+  // Show loading or redirect if no clientId
+  if (!clientId) {
+    return (
+      <div className="w-full min-h-screen p-2 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-4 border-indigo-50 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Please login to access jobs</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full min-h-screen p-2">
@@ -506,7 +543,7 @@ Direct Apply Link: ${fullLink}`;
                     </td>
                     <td className="px-2 py-2 text-center">
                       <div className="text-gray-600">
-                        {job.skills.split(",").map((skill, idx) => (
+                        {job.skills && job.skills.split(",").map((skill, idx) => (
                           <span key={idx} className="bg-gray-100 text-gray-600 text-[10px] px-2 py-0.5 rounded uppercase ">
                             {skill.trim()}
                           </span>
@@ -1048,7 +1085,7 @@ Direct Apply Link: ${fullLink}`;
                 </label>
 
                 <div className="flex flex-wrap gap-2 p-3 rounded-xl border border-gray-200 bg-gray-50">
-                  {selectedJob.skills.split(",").map((skill, idx) => (
+                  {selectedJob.skills && selectedJob.skills.split(",").map((skill, idx) => (
                     <span
                       key={idx}
                       className="px-3 py-1 text-xs bg-white border border-gray-200 rounded-lg text-gray-700"

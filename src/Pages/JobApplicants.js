@@ -49,7 +49,9 @@ const JobApplicants = () => {
     const clientId = localStorage.getItem('clientId');
 
     useEffect(() => {
-        fetchApplications();
+        if (clientId) {
+            fetchApplications();
+        }
         fetchRoles();
 
         const handleClickOutside = (event) => {
@@ -59,7 +61,7 @@ const JobApplicants = () => {
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
+    }, [clientId]);
 
     const fetchRoles = async () => {
         try {
@@ -82,15 +84,25 @@ const JobApplicants = () => {
     };
 
     const fetchApplications = async () => {
+        if (!clientId) {
+            console.error("No clientId found");
+            return;
+        }
+        
         try {
             setLoading(true);
-            const res = await axios.post(`${API_BASE_URL}/applications/all`, { clientId });
+            // GET request with clientId as path parameter
+            const res = await axios.get(`${API_BASE_URL}/applications/all/${clientId}`);
             if (res.data.success) {
-                setApplications(res.data.applications);
+                setApplications(res.data.applications || []);
+            } else {
+                setError(res.data.message || "Failed to fetch applications");
+                setApplications([]);
             }
         } catch (err) {
             setError("Failed to fetch applications");
             console.error(err);
+            setApplications([]);
         } finally {
             setLoading(false);
         }
@@ -272,6 +284,18 @@ const JobApplicants = () => {
         </div>
     );
 
+    // Show loading if no clientId
+    if (!clientId) {
+        return (
+            <div className="w-full min-h-screen p-2 flex items-center justify-center">
+                <div className="text-center">
+                    <div className="w-10 h-10 border-4 border-indigo-50 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4"></div>
+                    <p className="text-gray-600">Please login to view applicants</p>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="w-full min-h-screen p-2">
             {/* Filters Section */}
@@ -418,7 +442,7 @@ const JobApplicants = () => {
                                     <th className="py-2 text-center">Candidate Name</th>
                                     <th className="py-2 text-center">Applied Role</th>
                                     <th className="py-2 text-center">Contact</th>
-                                    <th className="py-2 text-center">Assement Score (100)</th>
+                                    <th className="py-2 text-center">Assessment Score (100)</th>
                                     <th className="py-2 text-center">Status</th>
                                     <th className="py-2 text-center">Actions</th>
                                 </tr>
@@ -497,11 +521,11 @@ const JobApplicants = () => {
                                                     <FaDownload className="text-xs" /> Resume
                                                 </button>
                                             </div>
-                                        </td>
-                                    </tr>
+                                         </td>
+                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
+                         </table>
                         
                         {/* Pagination */}
                         {filteredApplications.length > 0 && (

@@ -170,6 +170,9 @@ import RegisterPage from "./Pages/Register.js";
 import Regularization from "./Pages/Regularization.js";
 import AllMedicalCertificateForAdmin from "./Pages/AllMedicalCertificateForAdmin.js";
 import HolidaysCalendar from "./Pages/HolidaysCalendar.js";
+import ClientProfile from "./Pages/ClientProfile.js";
+import ShortJobs from "./Pages/ShortJobs.js";
+import PostedShortJobs from "./Pages/PostedShortJobs.js";
 
 
 // import EmpManagment from "./Pages/EmpManagment.js";
@@ -362,6 +365,9 @@ function App() {
               <Route path="/regularization" element={<Regularization />} />
               <Route path="/all-medical-certificatesforadmin" element={<AllMedicalCertificateForAdmin />} />
               <Route path="/holidays-calendar" element={<HolidaysCalendar />} />
+              <Route path="/client-profile" element={<ClientProfile />} />
+              <Route path="/short-jobs" element={<ShortJobs />} />
+              <Route path="/posted-short-jobs" element={<PostedShortJobs />} />
 
 
             </Routes>
